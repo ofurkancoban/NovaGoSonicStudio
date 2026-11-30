@@ -340,7 +340,8 @@ def ai_tone(sess: dict, prompt: str, conversation_id: str = "", language: str = 
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers=headers)
     answer, conv, error = [], "", ""
     try:
-        with urllib.request.urlopen(req, timeout=150) as r:
+        # 85 s: below Cloudflare's 100 s limit for a proxied request.
+        with urllib.request.urlopen(req, timeout=85) as r:
             ctype = r.headers.get("Content-Type", "")
             if "event-stream" not in ctype:
                 payload = json.loads(r.read().decode("utf-8") or "{}")

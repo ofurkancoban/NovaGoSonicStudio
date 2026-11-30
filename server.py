@@ -94,7 +94,8 @@ def load_api_key() -> str:
     return envconf.get("AI_API_KEY")
 
 
-def api_call(path: str, payload: dict | None = None, method: str = "POST", timeout: int = 120) -> dict:
+# 85 s: below Cloudflare's 100 s limit for a proxied request.
+def api_call(path: str, payload: dict | None = None, method: str = "POST", timeout: int = 85) -> dict:
     key = load_api_key()
     if not key:
         raise RuntimeError("AI_API_KEY is not set. Put AI_API_KEY=... into EnyaHack/.env and restart.")
