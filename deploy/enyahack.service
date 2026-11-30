@@ -10,7 +10,8 @@ Wants=network-online.target
 User=enyahack
 Group=enyahack
 WorkingDirectory=/opt/enyahack/app
-ExecStart=/usr/bin/python3 -I server.py
+# -E and -s: ignore PYTHON* variables and user site packages (not -I, which would hide the app's own modules).
+ExecStart=/usr/bin/python3 -E -s server.py
 Restart=on-failure
 RestartSec=3
 

@@ -1,10 +1,11 @@
-# Caddy in front of EnyaHack: HTTPS (automatic Let's Encrypt certificate), compression,
+# Alternative for a server without a web server yet (this project's VPS runs nginx: see
+# nginx-sonicstudio.conf). Caddy in front of EnyaHack: HTTPS (automatic Let's Encrypt certificate), compression,
 # security headers and the static files. server.py only answers the page and /api/*.
 #
-# Replace studio.example.com with your domain (its DNS A/AAAA record must point to the VPS)
+# Replace sonicstudio.ofurkan.co with your domain (its DNS A/AAAA record must point to the VPS)
 # and the paths if the app is not in /opt/enyahack/app.
 
-studio.example.com {
+sonicstudio.ofurkan.co {
 	encode zstd gzip
 
 	header {

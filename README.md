@@ -58,10 +58,12 @@ The guitar takes one Bluetooth connection at a time: close the Enya Music app fi
 
 ## Deploy on a VPS (public use)
 
-The layout: **Caddy** handles HTTPS, compression, security headers and the static files;
-**server.py** runs as an unprivileged systemd service on `127.0.0.1:8765` and only answers the
-page and `/api/*`. HTTPS is required: browsers only allow Bluetooth and the microphone on secure
-pages.
+The layout: a web server (**nginx** with certbot, or **Caddy**) handles HTTPS, compression,
+security headers and the static files; **server.py** runs as an unprivileged systemd service on
+`127.0.0.1:8765` and only answers the page and `/api/*`. HTTPS is required: browsers only allow
+Bluetooth and the microphone on secure pages.
+
+The live instance runs at `https://sonicstudio.ofurkan.co` behind nginx, next to other sites.
 
 ### 1. Harden the server
 
@@ -94,7 +96,22 @@ sudo chown enyahack:enyahack .env && sudo chmod 600 .env
 The factory preset catalogue (`presets/catalog.raw.json`, written by `tools/fetch_presets.py`) is
 git ignored; copy it over by hand if you want presets to show before sign in.
 
-### 3. Service and Caddy
+### 3a. Service and nginx (server that already runs nginx)
+
+```sh
+sudo cp deploy/enyahack.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now enyahack
+
+sudo cp deploy/sonicstudio-proxy.conf /etc/nginx/snippets/
+sudo cp deploy/nginx-sonicstudio.conf /etc/nginx/sites-available/sonicstudio
+sudo ln -s /etc/nginx/sites-available/sonicstudio /etc/nginx/sites-enabled/sonicstudio
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d sonicstudio.ofurkan.co --redirect
+```
+
+Updates later: `sudo sh /opt/enyahack/app/deploy/update.sh` (git pull and restart).
+
+### 3b. Service and Caddy (fresh server)
 
 ```sh
 sudo cp deploy/enyahack.service /etc/systemd/system/
@@ -111,7 +128,7 @@ Check: `systemctl status enyahack`, `journalctl -u enyahack -f`, then open your 
 
 - Back up `/var/lib/enyahack` (sessions) and `.env`.
 - Watch the AI provider's usage page; lower `AI_DAILY_CAP` if needed.
-- Update: copy the new files, `sudo systemctl restart enyahack`.
+- Update: `sudo sh /opt/enyahack/app/deploy/update.sh`.
 
 ## Security and privacy
 
@@ -148,7 +165,7 @@ a short privacy note that fits your country's rules (for example KVKK or GDPR).
 | `audio.js` | Listen: microphone level and onsets |
 | `presets.js` | Preset browser |
 | `server.py`, `sessions.py`, `enya_cloud.py`, `envconf.py` | Server, sessions, Enya cloud bridge, settings |
-| `deploy/` | Caddyfile and systemd unit |
+| `deploy/` | nginx site, Caddyfile, systemd unit and the update script |
 | `tools/`, `scan.py`, `test_protocol.mjs` | Developer tools (`npm test` checks the protocol) |
 
 ## Credits
