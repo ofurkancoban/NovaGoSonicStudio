@@ -1,0 +1,8 @@
+.env
+__pycache__/
+node_modules/
+presets/
+.enya_session
+.sessions.json
+.sessions.tmp
+.DS_Store

@@ -1,0 +1,63 @@
+# Caddy in front of EnyaHack: HTTPS (automatic Let's Encrypt certificate), compression,
+# security headers and the static files. server.py only answers the page and /api/*.
+#
+# Replace studio.example.com with your domain (its DNS A/AAAA record must point to the VPS)
+# and the paths if the app is not in /opt/enyahack/app.
+
+studio.example.com {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "bluetooth=(self), microphone=(self), camera=(), geolocation=()"
+		-Server
+	}
+
+	# Requests larger than this never reach the app (sign in and Tone Lab bodies are small).
+	request_body {
+		max_size 256KB
+	}
+
+	# The page (server.py adds the Content-Security-Policy) and the API.
+	@app path / /index.html /api/*
+	handle @app {
+		reverse_proxy 127.0.0.1:8765 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	# Static files: an allow list, mirroring server.py. Everything else is a 404, so .env,
+	# Python sources, presets/ and tooling files are never served.
+	@static path_regexp ^/([A-Za-z0-9_-]+\.(js|css)|assets/.+|node_modules/three/.+)$
+	handle @static {
+		root * /opt/enyahack/app
+		@models path /assets/*
+		header @models Cache-Control "public, max-age=604800"
+		@code not path /assets/*
+		header @code Cache-Control "no-cache"
+		file_server {
+			hide .*
+		}
+	}
+
+	handle {
+		respond 404
+	}
+
+	log {
+		output file /var/log/caddy/enyahack.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		# No client addresses in the log.
+		format filter {
+			request>remote_ip delete
+			request>client_ip delete
+			request>headers>Cookie delete
+			request>headers>X-Forwarded-For delete
+		}
+	}
+}

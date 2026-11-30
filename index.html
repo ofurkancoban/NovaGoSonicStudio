@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Go Sonic Studio</title>
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+  <div id="stage" aria-label="3D studio view"></div>
+  <div id="keys-dialog" class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="keys-title" hidden>
+    <div class="oc-box">
+      <header><h2 id="keys-title">Shortcuts</h2><button class="ghost oc-close" type="button" data-close>Close</button></header>
+      <dl class="keys-list">
+        <dt>1 … 9, 0</dt><dd>Preset 1 to 10 (Shift: 11 to 20)</dd>
+        <dt>[ &nbsp; ]</dt><dd>Previous / next preset in the open list</dd>
+        <dt>B</dt><dd>A/B compare the last preset change</dd>
+        <dt>G</dt><dd>Pick the guitar up / put it back</dd>
+        <dt>P</dt><dd>Photo mode</dd>
+        <dt>W A S D, arrows</dt><dd>Walk the camera (Q / E down and up, Shift faster)</dd>
+        <dt>Double click</dt><dd>Zoom to a device or the guitar</dd>
+        <dt>Enter</dt><dd>Send the Tone Lab prompt (Shift + Enter: new line)</dd>
+        <dt>Esc</dt><dd>Close a dialog</dd>
+        <dt>?</dt><dd>This list</dd>
+      </dl>
+    </div>
+  </div>
+  <div id="tour" class="tour" role="dialog" aria-modal="false" aria-labelledby="tour-title" hidden>
+    <small id="tour-step"></small>
+    <h2 id="tour-title"></h2>
+    <p id="tour-text"></p>
+    <div class="tour-keys">
+      <button id="tour-skip" class="ghost" type="button">Skip</button>
+      <button id="tour-next" class="btn primary" type="button">Next</button>
+    </div>
+  </div>
+  <div id="photo-bar" class="photo-bar" hidden>
+    <b>Photo</b>
+    <label>Focus
+      <select id="photo-subject">
+        <option value="player">Player</option>
+        <option value="guitar">Guitar</option>
+        <option value="board">Pedalboard</option>
+        <option value="view">View centre</option>
+      </select>
+    </label>
+    <label>Background blur <input id="photo-blur" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+    <button id="photo-shoot" class="btn primary" type="button">Save PNG</button>
+    <button id="photo-exit" class="btn" type="button">Exit (P)</button>
+  </div>
+  <div id="loader" role="status" aria-live="polite">
+    <div class="ld-box">
+      <i class="flame" aria-hidden="true"></i>
+      <b>Nova Go Sonic</b>
+      <small>Studio</small>
+      <div class="ld-bar"><i id="ld-fill"></i></div>
+      <p id="ld-text">Setting up the studio...</p>
+      <p class="ld-note">Unofficial fan project, not made or endorsed by Enya Music.<br>A personal project, made just for fun.</p>
+    </div>
+  </div>
+
+  <header class="topbar glass">
+    <div class="brand"><i class="flame" aria-hidden="true"></i><span><b>Nova Go Sonic</b><small>Studio</small></span></div>
+    <button id="connect" class="connect" type="button"><span class="led"></span><span class="txt">Connect</span></button>
+    <div class="vfd">
+      <div id="status" class="status" data-kind="idle">Not connected</div>
+      <div class="battery" title="Guitar battery"><span id="battery">--</span></div>
+    </div>
+    <button id="refresh" class="ghost" type="button" disabled title="Read every setting from the guitar again">Re-read</button>
+    <button id="listen" class="listen" type="button" title="Listen to the guitar so the guitarist moves with the sound">
+      <span class="meter"><i id="meter-fill"></i><em class="needle"></em></span><span class="txt">Listen</span>
+    </button>
+    <span class="spacer"></span>
+    <nav id="modebar" class="modebar" aria-label="Guitar mode"></nav>
+    <span class="spacer"></span>
+    <nav class="views" aria-label="Camera">
+      <button type="button" data-view="overview">Room</button>
+      <button type="button" data-view="amps">Amps</button>
+      <button type="button" data-view="board">Board</button>
+      <button type="button" data-view="desk">Desk</button>
+      <button type="button" data-view="guitar">Guitar</button>
+      <button type="button" data-view="drums">Drums</button>
+      <button type="button" data-view="keys">Keys</button>
+      <button type="button" data-view="lounge">Lounge</button>
+    </nav>
+    <button id="presets-toggle" class="ghost top-key" type="button" title="Browse presets: on the guitar, community and your own">Presets</button>
+    <button id="library-toggle" class="ghost top-key" type="button" title="Settings, audio input, help">Library</button>
+    <button id="rack-toggle" class="ghost top-key" type="button" title="Show or hide the pedal rack on the right">Rack</button>
+  </header>
+
+  <aside id="inspector" class="inspector glass" aria-label="Device controls"></aside>
+
+  <section id="tonelab" class="tonelab glass" aria-label="AI Tone Lab">
+    <header>
+      <h2>Tone Lab <small>AI tone designer · target <b id="ai-target">Clean</b> <span id="ai-quota"></span></small></h2>
+      <div class="tl-keys">
+        <button id="ai-history-toggle" class="ghost" type="button" title="Earlier generations">History</button>
+        <button id="tonelab-toggle" class="ghost" type="button" title="Collapse or expand">▾</button>
+      </div>
+    </header>
+    <form id="ai-form">
+      <textarea id="ai-prompt" rows="2" maxlength="1000" placeholder="Describe a sound or a tweak: 'warm fingerstyle with a little chorus', 'brighter, less reverb'..."></textarea>
+      <div class="ai-row">
+        <button id="ai-go" class="btn primary" type="submit" title="Enter sends, Shift + Enter makes a new line">Generate tones</button>
+      </div>
+    </form>
+    <p id="ai-error" class="ai-error" hidden></p>
+    <p id="ai-note" class="ai-note" hidden></p>
+    <div id="ai-history" class="ai-history" hidden></div>
+    <div id="ai-result" hidden>
+      <div class="ai-hnav">
+        <button id="ai-newer" class="ghost" type="button" title="Newer generation">◀ Newer</button>
+        <p id="ai-prompt-shown"></p>
+        <span id="ai-hpos" class="muted"></span>
+        <button id="ai-older" class="ghost" type="button" title="Older generation">Older ▶</button>
+      </div>
+      <div id="ai-cards" class="alts"></div>
+      <div class="ai-row">
+        <button id="ai-revert" class="btn" type="button" disabled>Revert</button>
+        <button id="ai-close" class="btn" type="button">Close</button>
+        <span id="ai-model-used" class="muted"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="presets" class="presets glass" hidden aria-label="Preset browser"></section>
+
+  <section id="library" class="library glass" hidden aria-label="Library">
+    <header>
+      <h2>Library</h2>
+      <button id="library-close" class="ghost" type="button">Close</button>
+    </header>
+    <div class="lib-row">
+      <button id="open-local" class="btn" type="button" style="flex:1">Saved tones: open Presets › Local</button>
+    </div>
+    <h3 class="lib-h">Tone Lab</h3>
+    <p class="muted help">Tone Lab asks both Our AI and Enya AI and shows their suggestions side by side. It needs the Enya sign in from Presets.</p>
+    <h3 class="lib-h">Audio input</h3>
+    <div class="lib-row">
+      <select id="audio-input" title="Microphone or USB audio input"><option value="">Default input</option></select>
+    </div>
+    <div class="lib-row">
+      <label class="muted" for="audio-sensitivity" style="align-self:center" title="Higher picks up softer playing; lower ignores more room noise">Sensitivity</label>
+      <input id="audio-sensitivity" type="range" min="0" max="1" step="0.05" style="flex:1">
+    </div>
+    <p id="audio-error" class="ai-error" hidden></p>
+    <h3 class="lib-h">Studio</h3>
+    <label class="lib-check"><input id="mode-light" type="checkbox" checked> Studio lights follow the guitar's mode colour (neon, LED strip, wall lights, amp and monitor glow)</label>
+    <label class="lib-check"><input id="mode-cue" type="checkbox" checked> Click and screen edge flash when the mode changes</label>
+    <button id="photo-open" class="btn" type="button">Photo mode (P)</button>
+    <div class="lib-row">
+      <label class="muted" for="power-saver" style="align-self:center">Battery saver</label>
+      <select id="power-saver">
+        <option value="auto">Auto (on battery)</option>
+        <option value="on">Always on</option>
+        <option value="off">Off</option>
+      </select>
+    </div>
+    <p id="power-note" class="muted help"></p>
+    <h3 class="lib-h">About</h3>
+    <p class="muted help">Nova Go Sonic Studio is an unofficial fan project. It is not made, endorsed or supported by Enya Music; NOVA Go Sonic and Enya are their trademarks. It is a personal project, made just for fun. Use it at your own risk.</p>
+    <h3 class="lib-h">Help and backup</h3>
+    <div class="lib-row">
+      <button id="help-keys" class="btn" type="button" style="flex:1">Shortcuts (?)</button>
+      <button id="help-tour" class="btn" type="button" style="flex:1">Show the tour</button>
+    </div>
+    <div class="lib-row">
+      <button id="backup-export" class="btn" type="button" style="flex:1">Export settings</button>
+      <button id="backup-import" class="btn" type="button" style="flex:1">Import settings</button>
+      <input id="backup-file" type="file" accept="application/json,.json" hidden>
+    </div>
+    <p class="muted help">Export saves favourites, setlist, orders, local tones, Tone Lab history and app settings to a file. Your Enya sign in and API keys are not included.</p>
+    <h3 class="lib-h">Guitar</h3>
+    <div class="lib-row">
+      <label class="muted" for="guitar-skin" style="align-self:center">Guitar finish</label>
+      <select id="guitar-skin">
+        <option value="black">NOVA Go Sonic Black</option>
+        <option value="shin">NOVA Go Sonic Shin</option>
+      </select>
+    </div>
+    <p class="muted">Device info: <span id="devinfo">-</span></p>
+    <p class="muted help">
+      In the room: drag a knob or fader up/down (Shift = fine), scroll on it, click footswitches, click an amp to switch to it,
+      click a device to select it and zoom in (double click zooms again). Drag empty space to look around, right drag to pan,
+      scroll to zoom towards the cursor, double click anything to look at it. Walk with WASD or the arrow keys, Q/E to go
+      down/up, hold Shift to move faster.
+      Click the guitar or press G to pick it up or put it back, even without a connection.
+      Presets: keys 1 to 9 and 0 jump to preset 1 to 10, Shift + digit to 11 to 20 (the 16 guitar presets in your order,
+      or the ★ setlist when the Main Knob is set to it). [ and ] step back and forth in the open list, B toggles A/B.
+    </p>
+    <details>
+      <summary>BLE log</summary>
+      <button id="clear-log" class="btn" type="button">Clear</button>
+      <div id="log"></div>
+    </details>
+  </section>
+
+  <script type="module" src="ui.js"></script>
+</body>
+</html>

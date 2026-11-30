@@ -1,0 +1,12 @@
+{
+  "name": "enyahack",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test_protocol.mjs",
+    "start": "python3 server.py"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}

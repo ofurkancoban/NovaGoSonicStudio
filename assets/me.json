@@ -1,0 +1,21 @@
+{
+  "photo": "assets/IMG_5274.JPG",
+  "note": "Front photo keypoints in image pixels. R/L are the person's right/left (R is on the image left).",
+  "head": { "left": 372, "right": 495, "top": 52, "bottom": 248, "capLine": 118 },
+  "neckBase": [434, 272],
+  "headBase": [434, 239],
+  "hipCenter": [434, 655],
+  "shoulderR": [334, 298], "shoulderL": [534, 298],
+  "elbowR": [298, 485], "elbowL": [577, 485],
+  "wristR": [322, 681], "wristL": [554, 684],
+  "handTipR": [328, 748], "handTipL": [545, 748],
+  "hipR": [383, 657], "hipL": [485, 657],
+  "kneeR": [396, 877], "kneeL": [499, 877],
+  "ankleR": [392, 1100], "ankleL": [525, 1100],
+  "toeR": [378, 1189], "toeL": [533, 1189],
+  "halfWidth": { "upperArm": 31, "foreArm": 23, "hand": 26, "thigh": 55, "shin": 44, "foot": 44 },
+  "logo": { "left": 455, "right": 515, "top": 325, "bottom": 375 },
+  "backHeadSkin": [383, 152],
+  "capPatch": [400, 100],
+  "neckSkin": [420, 262]
+}
